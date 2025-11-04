@@ -1,0 +1,241 @@
+MAINTENANCE AND OPERATIONS PROCEDURE
+=====================================
+
+Title: IPCORE Router Configuration Update - Core Network
+Document ID: MOP-IPCORE-2024-001
+Version: 1.0
+Domain: IPCORE
+Change Type: Standard Change
+Risk Level: Medium
+
+
+PRE-CHECKS
+==========
+
+Prerequisites:
+1. Valid change request approved by Change Advisory Board (CAB)
+2. Network diagram updated with current topology
+3. Configuration backup completed within last 24 hours
+4. Test environment validation completed successfully
+5. Required software licenses verified and available
+
+Validations:
+1. Verify current router version: show version
+2. Check available disk space (minimum 2GB required)
+3. Verify BGP neighbor relationships are stable
+4. Confirm no active alarms on target devices
+5. Validate NTP synchronization across all routers
+6. Check CPU and memory utilization (<70% threshold)
+
+Risk Assessment:
+- Impact: Medium - Service disruption potential for 500+ enterprise customers
+- Probability: Low - Standard procedure executed 25+ times
+- Mitigation: Automated rollback script prepared and tested
+- RTO Target: 15 minutes
+- RPO: Zero data loss expected
+
+Contact and Escalation:
+- Primary Engineer: John Smith (john.smith@telco.com, +1-555-0100)
+- Backup Engineer: Sarah Johnson (sarah.johnson@telco.com, +1-555-0101)
+- Network Operations Center: noc@telco.com, +1-555-0200
+- Level 2 Escalation: Network Architect Team (escalation@telco.com)
+- Change Manager: Mike Chen (mike.chen@telco.com, +1-555-0300)
+
+Approval Chain:
+✓ Change Initiator: Network Engineering Team
+✓ Technical Approver: Senior Network Engineer
+✓ Business Approver: Service Delivery Manager
+✓ CAB Approval: 2024-10-15
+
+Pre-Change Verification:
+1. Confirm maintenance window: 2024-10-20 02:00-04:00 UTC
+2. Customer notifications sent: 72 hours advance notice
+3. Monitoring team alerted and on standby
+4. Rollback plan reviewed and approved
+5. All stakeholders confirmed via email
+
+Backout Trigger Conditions:
+- Any service-affecting alarm raised during change
+- BGP sessions fail to re-establish within 5 minutes
+- Packet loss exceeds 1% on any monitored link
+- More than 2 customer complaints received
+- Unable to complete procedure within maintenance window
+
+
+OPERATION STEPS
+================
+
+Timing Window: 2-hour maintenance window (02:00-04:00 UTC)
+
+Step 1: Pre-Implementation Verification (15 minutes)
+1.1 Log into router console: ssh admin@core-router-01.telco.net
+1.2 Execute pre-check script: /scripts/pre-check.sh
+1.3 Capture baseline metrics:
+    - show ip bgp summary
+    - show interfaces brief
+    - show processes cpu sorted
+    - show memory statistics
+1.4 Save outputs to timestamped file: /logs/baseline_YYYYMMDD_HHMM.log
+1.5 Verify: Confirm all baseline metrics within normal range
+
+Step 2: Enable Change Control Mode (5 minutes)
+2.1 Activate configuration archiving: archive config
+2.2 Set rollback timer (30 minutes): configure revert timer 30
+2.3 Enter configuration mode: configure terminal
+2.4 Log action: log "MOP-IPCORE-2024-001 implementation started"
+2.5 Verify: Confirm timer active with "show configuration revert"
+
+Step 3: Apply Configuration Changes (20 minutes)
+3.1 Load prepared configuration file:
+    copy tftp://config-server/new-config.txt running-config
+3.2 Verify syntax: show running-config | include error
+3.3 Apply BGP policy updates:
+    router bgp 65000
+    neighbor 10.1.1.2 route-map NEW-POLICY in
+3.4 Commit changes: end
+3.5 Verify: show ip bgp neighbors | include accepted
+3.6 Expected: Route counts should match planning document
+
+Step 4: Validation and Verification (30 minutes)
+4.1 Wait for BGP convergence: 5 minutes
+4.2 Verify BGP sessions:
+    show ip bgp summary (all neighbors in Established state)
+4.3 Check route table completeness:
+    Expected routes: ~500,000 (variance: ±5%)
+4.4 Test traffic flow:
+    ping 8.8.8.8 source loopback0
+    traceroute 1.1.1.1 source loopback0
+4.5 Monitor for alarms: show logging | include ALARM|ERROR
+4.6 Verify QoS policies active: show policy-map interface
+4.7 Check with NOC: Confirm no customer impact reports
+4.8 Verify: All tests passed, no anomalies detected
+
+Step 5: Finalize and Document (20 minutes)
+5.1 Cancel rollback timer: configure revert timer cancel
+5.2 Save running configuration:
+    write memory
+    copy running-config tftp://backup-server/YYYYMMDD-core01.cfg
+5.3 Archive configuration: archive config
+5.4 Update change tracking system with completion status
+5.5 Capture post-change metrics (same as baseline)
+5.6 Send completion notification to stakeholders
+5.7 Verify: Configuration saved and backed up successfully
+
+Safety Checks:
+- STOP if any BGP neighbor goes down
+- STOP if packet loss detected on monitoring systems
+- STOP if customer complaints received
+- STOP if CPU spikes above 90%
+- STOP if maintenance window has <30 minutes remaining
+
+Automation Hooks:
+- Automated baseline capture: /scripts/capture-baseline.py
+- Config validation: /scripts/validate-config.py
+- Post-change verification: /scripts/verify-bgp-health.py
+- Alert monitoring: /scripts/monitor-alerts.py
+
+
+ROLLBACK STEPS
+==============
+
+Rollback Trigger Conditions:
+1. BGP session failure lasting >5 minutes
+2. Packet loss >1% on any monitored circuit
+3. Service-affecting alarms (severity: major or critical)
+4. Customer impact reports exceeding threshold (>5 complaints)
+5. Configuration syntax errors preventing commit
+6. Inability to complete within maintenance window
+
+Estimated Recovery Time Objective (RTO): 15 minutes
+
+Step R1: Immediate Actions (2 minutes)
+R1.1 Halt all configuration activities immediately
+R1.2 Notify Change Manager: "Executing rollback for MOP-IPCORE-2024-001"
+R1.3 Alert NOC and monitoring team
+R1.4 Document trigger event in change log
+R1.5 Verify: Rollback team assembled and ready
+
+Step R2: Automated Rollback Execution (5 minutes)
+R2.1 Access router console: ssh admin@core-router-01.telco.net
+R2.2 Verify rollback configuration exists:
+     show archive config differences
+R2.3 Execute automated rollback:
+     configure replace tftp://backup-server/pre-change-config.txt force
+R2.4 Alternative if above fails:
+     configure revert now
+R2.5 Verify: Running config matches pre-change state
+
+Step R3: Service Restoration Verification (5 minutes)
+R3.1 Check BGP neighbor status:
+     show ip bgp summary (all Established)
+R3.2 Verify routing table:
+     show ip route summary (count matches baseline)
+R3.3 Test connectivity:
+     ping 8.8.8.8 source loopback0 (100% success expected)
+R3.4 Monitor alarms:
+     show logging | include MAJOR|CRITICAL (expect: none)
+R3.5 Confirm with NOC: Traffic flow restored
+R3.6 Verify: All services operational
+
+Step R4: Post-Rollback Actions (3 minutes)
+R4.1 Save rolled-back configuration:
+     write memory
+R4.2 Archive failure configuration for analysis:
+     copy running-config tftp://backup-server/FAILED-config.txt
+R4.3 Capture diagnostic outputs:
+     show tech-support > /logs/rollback-diagnostics.txt
+R4.4 Update change tracking system: Status = Rolled Back
+R4.5 Notify stakeholders of rollback completion
+R4.6 Schedule root cause analysis meeting (within 24 hours)
+
+Rollback Dependencies:
+- Pre-change configuration backup (verified in Pre-Checks)
+- Access to TFTP configuration server (config-server.telco.net)
+- Administrative credentials (stored in vault system)
+- Network connectivity to management network
+- Rollback script tested in lab environment
+
+Communication Plan:
+- T+0 min: Notify Change Manager and NOC Lead
+- T+2 min: Alert all engineers on distribution list
+- T+5 min: Update change ticket with rollback status
+- T+10 min: Notify business stakeholders if service impact
+- T+15 min: Send all-clear or escalation notification
+- T+30 min: Preliminary incident report to management
+- T+24 hrs: Full root cause analysis and lessons learned
+
+Verification After Rollback:
+1. All BGP neighbors in Established state
+2. Route count matches pre-change baseline (±1%)
+3. No active alarms (severity ≥ major)
+4. Ping/traceroute tests successful (100% reachability)
+5. CPU and memory utilization normal (<70%)
+6. No ongoing customer impact reports
+7. Monitoring dashboards show green status
+8. NOC confirms service restoration
+
+Automation:
+- Rollback script: /scripts/emergency-rollback.sh
+- Auto-revert timer: 30 minutes (cancellable on success)
+- Health check automation: /scripts/verify-rollback.py
+- Alert correlation: /scripts/check-service-impact.py
+
+Post-Rollback Root Cause Analysis:
+1. Collect all logs from change window
+2. Review configuration differences that caused failure
+3. Analyze monitoring data for anomalies
+4. Interview team members for observations
+5. Document findings in change post-mortem
+6. Update procedure to prevent recurrence
+7. Re-plan implementation with corrections
+
+
+END OF DOCUMENT
+===============
+
+Document Control:
+- Created: 2024-10-01
+- Last Modified: 2024-10-15
+- Next Review: 2024-11-01
+- Author: Network Engineering Team
+- Approver: Senior Network Architect
